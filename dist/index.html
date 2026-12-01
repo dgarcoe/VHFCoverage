@@ -18,7 +18,7 @@
 <div class="pair">
 <label>Latitud<input name="lat" type="number" step="any" min="-80" max="80" value="40.78" required></label>
 <label>Longitud<input name="lon" type="number" step="any" min="-179" max="179" value="-4.05" required></label>
-<label>Radio (km)<input name="radius" type="number" min="1" max="80" value="25" required></label>
+<label>Radio de estudio (km)<input name="radius" type="number" min="1" max="80" value="25" required></label>
 <label>Margen exigido (dB)<input name="reserve" type="number" min="0" max="50" value="10" required></label>
 </div></fieldset>
 <fieldset><legend>Enlaces</legend>
@@ -51,11 +51,12 @@
 <button type="button" data-layer="both" aria-pressed="true">Bidireccional</button>
 <button type="button" data-layer="up" aria-pressed="false">Subida</button>
 <button type="button" data-layer="down" aria-pressed="false">Bajada</button>
+<button type="button" data-layer="terrain" aria-pressed="false" disabled>Pérdida por relieve</button>
 </div><button type="button" id="download" disabled>Descargar CSV</button></div>
 <div id="map" aria-label="Mapa interactivo"></div>
-<div class="summary"><div class="legend"><span><i class="good"></i>Cumple margen</span><span><i class="weak"></i>Margen insuficiente</span><span><i class="bad"></i>Bajo el umbral RX</span><span><i class="unknown"></i>Sin datos</span></div>
+<div class="summary"><div id="legend" class="legend" aria-label="Escala de colores"></div>
 <p id="status" role="status">Pulsa sobre el mapa para situar el repetidor. Los valores iniciales son de ejemplo.</p>
-<p id="point" aria-live="polite"></p></div>
+</div>
 </section>
 </main>
 </body></html>

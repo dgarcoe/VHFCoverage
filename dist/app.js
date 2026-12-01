@@ -18,9 +18,10 @@ const files = document.querySelector('#tiles');
 const run = document.querySelector('#run');
 const download = document.querySelector('#download');
 const status = document.querySelector('#status');
-const point = document.querySelector('#point');
+const legend = document.querySelector('#legend');
+const terrainButton = document.querySelector('[data-layer=terrain]');
 const buttons = [...document.querySelectorAll('[data-layer]')];
-const colors = { good: '#007a63', weak: '#ba7300', bad: '#bb375e', unknown: '#64748b' };
+const unknownColor = '#64748b';
 const format = new Intl.NumberFormat('es', { maximumFractionDigits: 1 });
 const map = L.map('map', { preferCanvas: true }).setView([40.78, -4.05], 10);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -32,43 +33,86 @@ let activeLayer = 'both';
 let result = null;
 let busy = false;
 
-function color(margin, reserve) {
-  if (margin === null) return colors.unknown;
-  if (margin < 0) return colors.bad;
-  return margin < reserve ? colors.weak : colors.good;
+function scaleFor(reserve) {
+  if (activeLayer === 'terrain') return [
+    [0, '#d7e8ed', '0 a <3 dB'],
+    [3, '#77b8c5', '3 a <10 dB'],
+    [10, '#4168ab', '10 a <20 dB'],
+    [20, '#633698', '20 a <30 dB'],
+    [30, '#421567', '≥30 dB'],
+  ];
+  return [
+    [-Infinity, '#bb375e', '<0 dB'],
+    ...(reserve > 0 ? [[0, '#ba7300', `0 a <${format.format(reserve)} dB`]] : []),
+    [reserve, '#a7d68c', `${format.format(reserve)} a <${format.format(reserve + 10)} dB`],
+    [reserve + 10, '#5ab87f', `${format.format(reserve + 10)} a <${format.format(reserve + 20)} dB`],
+    [reserve + 20, '#007d75', `${format.format(reserve + 20)} a <${format.format(reserve + 30)} dB`],
+    [reserve + 30, '#09465d', `≥${format.format(reserve + 30)} dB`],
+  ];
+}
+
+function showLegend(scale) {
+  legend.replaceChildren(...[...scale, [null, unknownColor, 'Sin datos']].map(([, color, label]) => {
+    const item = document.createElement('span');
+    const swatch = document.createElement('i');
+    swatch.style.backgroundColor = color;
+    item.append(swatch, label);
+    return item;
+  }));
+}
+
+function describeCell(cell) {
+  if (cell.both === null) return 'Este trayecto contiene puntos sin elevación disponible.';
+  return `<strong>Trayecto de ${format.format(cell.distance / 1000)} km</strong><br>
+    Subida: ${format.format(cell.up)} dB de margen · ${format.format(cell.freeUp)} dB de pérdida en espacio libre + ${format.format(cell.diffractionUp)} dB por difracción.<br>
+    Bajada: ${format.format(cell.down)} dB de margen · ${format.format(cell.freeDown)} dB de pérdida en espacio libre + ${format.format(cell.diffractionDown)} dB por difracción.<br>
+    Limita la ${cell.up <= cell.down ? 'subida' : 'bajada'}.`;
 }
 
 function render() {
   if (!result) return;
+  map.closePopup();
   overlay.clearLayers();
-  point.textContent = '';
   const { config, cells, missing, zoom, spacing } = result;
+  const scale = scaleFor(config.reserve);
+  showLegend(scale);
   let known = 0;
   let served = 0;
+  let min = Infinity;
+  let max = -Infinity;
   for (const cell of cells) {
-    const margin = cell[activeLayer];
-    if (margin !== null) {
+    const value = activeLayer === 'terrain' && cell.both !== null
+      ? Math.max(cell.diffractionUp, cell.diffractionDown)
+      : cell[activeLayer] ?? null;
+    if (value !== null) {
       known++;
-      if (margin >= config.reserve) served++;
+      if (value >= config.reserve) served++;
+      min = Math.min(min, value);
+      max = Math.max(max, value);
     }
-    const fillColor = color(margin, config.reserve);
-    L.polygon(cell.corners, { stroke: true, color: fillColor, weight: 1, fillColor, fillOpacity: 0.54, opacity: 0.54 })
-      .on('click', () => {
-        point.textContent = margin === null
-          ? 'Este trayecto contiene puntos sin elevación disponible.'
-          : `Subida ${format.format(cell.up)} dB · Bajada ${format.format(cell.down)} dB · Limita la ${cell.up <= cell.down ? 'subida' : 'bajada'}.`;
-      }).addTo(overlay);
+    const fillColor = value === null ? unknownColor : scale.findLast(([threshold]) => value >= threshold)[1];
+    L.polygon(cell.corners, {
+      stroke: true, color: fillColor, weight: 1, fillColor, fillOpacity: 0.62, opacity: 0.62, bubblingMouseEvents: false,
+    }).bindPopup(() => describeCell(cell)).addTo(overlay);
   }
-  const percentage = known ? `${format.format(100 * served / known)} % de celdas evaluadas cumplen el margen.` : 'Sin celdas evaluables.';
-  status.textContent = `${percentage} ${known} de ${cells.length} evaluadas · Paso ${format.format(spacing)} m · ${modelLabels[config.terrain]}${zoom === null ? '' : ` (zoom ${zoom})`}.${missing ? ` Teselas sin cargar: ${missing}.` : ''}`;
+  const range = known ? `${format.format(min)} a ${format.format(max)} dB` : '';
+  const summary = activeLayer === 'terrain'
+    ? `Pérdida adicional estimada: ${range || 'sin datos'}.`
+    : known
+      ? `${format.format(100 * served / known)} % cumple el margen de ${format.format(config.reserve)} dB · Rango: ${range}.`
+      : 'Sin celdas evaluables.';
+  status.textContent = `${summary} ${known} de ${cells.length} celdas evaluadas · Paso ${format.format(spacing)} m · ${modelLabels[config.terrain]}${zoom === null ? '' : ` (zoom ${zoom})`}.${missing ? ` Teselas sin cargar: ${missing}.` : ''} Pulsa una celda para ver el cálculo.`;
 }
 
 function discardResult() {
   if (!result) return;
   result = null;
+  map.closePopup();
   overlay.clearLayers();
+  legend.replaceChildren();
   download.disabled = true;
-  point.textContent = '';
+  terrainButton.disabled = true;
+  if (activeLayer === 'terrain') selectLayer('both');
   status.textContent = 'Parámetros modificados. Calcula la cobertura para actualizar el mapa.';
 }
 
@@ -92,11 +136,13 @@ map.on('click', ({ latlng }) => {
   marker.setLatLng(latlng);
   discardResult();
 });
-buttons.forEach(button => button.addEventListener('click', () => {
-  activeLayer = button.dataset.layer;
-  buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+function selectLayer(layer) {
+  activeLayer = layer;
+  buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.layer === layer)));
   render();
-}));
+}
+
+buttons.forEach(button => button.addEventListener('click', () => selectLayer(button.dataset.layer)));
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
@@ -137,7 +183,7 @@ form.addEventListener('submit', async event => {
           locate(east - half, north - half), locate(east + half, north - half),
           locate(east + half, north + half), locate(east - half, north + half),
         ];
-        cells.push({ lat, lon, corners, ...linkMargins(config, elevation, east, north) });
+        cells.push({ lat, lon, corners, distance: Math.hypot(east, north), ...linkMargins(config, elevation, east, north) });
       }
     }
     result = { config, cells, spacing, missing, zoom };
@@ -145,6 +191,7 @@ form.addEventListener('submit', async event => {
     map.fitBounds(L.latLngBounds([locate(-radius, -radius), locate(radius, radius)]), { padding: [12, 12] });
     render();
     download.disabled = false;
+    terrainButton.disabled = config.terrain === 'free';
   } catch (error) {
     status.textContent = error.message || 'No se pudo completar el cálculo.';
   } finally {
@@ -157,10 +204,11 @@ form.addEventListener('submit', async event => {
 download.addEventListener('click', () => {
   if (!result) return;
   const { cells, config } = result;
-  const rows = ['latitud,longitud,margen_subida_db,margen_bajada_db,margen_bidireccional_db,margen_exigido_db,modelo'];
+  const rows = ['latitud,longitud,margen_subida_db,margen_bajada_db,margen_bidireccional_db,margen_exigido_db,modelo,distancia_m,perdida_espacio_libre_subida_db,perdida_espacio_libre_bajada_db,difraccion_subida_db,difraccion_bajada_db'];
   for (const cell of cells) {
     rows.push([cell.lat.toFixed(6), cell.lon.toFixed(6), cell.up?.toFixed(2), cell.down?.toFixed(2),
-      cell.both?.toFixed(2), config.reserve, csvModels[config.terrain]].join(','));
+      cell.both?.toFixed(2), config.reserve, csvModels[config.terrain], cell.distance.toFixed(1),
+      cell.freeUp?.toFixed(2), cell.freeDown?.toFixed(2), cell.diffractionUp?.toFixed(2), cell.diffractionDown?.toFixed(2)].join(','));
   }
   const url = URL.createObjectURL(new Blob([rows.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
   const link = document.createElement('a');

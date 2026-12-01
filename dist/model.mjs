@@ -53,11 +53,14 @@ function terrainObstruction(config, elevation, east, north, distance) {
   return maximum;
 }
 
-function pathLoss(frequency, distance, obstruction) {
-  const freeSpace = 32.44 + 20 * Math.log10(frequency) + 20 * Math.log10(distance / 1000);
+function freeSpaceLoss(frequency, distance) {
+  return 32.44 + 20 * Math.log10(frequency) + 20 * Math.log10(distance / 1000);
+}
+
+function diffractionLoss(frequency, obstruction) {
   const v = obstruction * Math.sqrt(frequency / 299.792458);
-  if (v <= -0.78) return freeSpace;
-  return freeSpace + 6.9 + 20 * Math.log10(Math.hypot(v - 0.1, 1) + v - 0.1);
+  if (v <= -0.78) return 0;
+  return 6.9 + 20 * Math.log10(Math.hypot(v - 0.1, 1) + v - 0.1);
 }
 
 export function linkMargins(config, elevation, east, north) {
@@ -65,7 +68,11 @@ export function linkMargins(config, elevation, east, north) {
   const obstruction = elevation ? terrainObstruction(config, elevation, east, north, distance) : -Infinity;
   if (obstruction === null) return { up: null, down: null, both: null };
   const gain = config.rg + config.ug;
-  const up = 30 + 10 * Math.log10(config.upower) + gain - pathLoss(config.up, distance, obstruction) - config.rs;
-  const down = 30 + 10 * Math.log10(config.rp) + gain - pathLoss(config.down, distance, obstruction) - config.us;
-  return { up, down, both: Math.min(up, down) };
+  const freeUp = freeSpaceLoss(config.up, distance);
+  const freeDown = freeSpaceLoss(config.down, distance);
+  const diffractionUp = diffractionLoss(config.up, obstruction);
+  const diffractionDown = diffractionLoss(config.down, obstruction);
+  const up = 30 + 10 * Math.log10(config.upower) + gain - freeUp - diffractionUp - config.rs;
+  const down = 30 + 10 * Math.log10(config.rp) + gain - freeDown - diffractionDown - config.us;
+  return { up, down, both: Math.min(up, down), freeUp, freeDown, diffractionUp, diffractionDown };
 }

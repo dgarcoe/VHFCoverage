@@ -26,7 +26,5 @@ button:disabled{opacity:.55;cursor:default}
 #map{min-height:440px;flex:1;background:#e1e9e9;isolation:isolate}
 .legend{gap:.6rem 1rem;font-size:.875rem}
 .legend i{display:inline-block;width:.8em;height:.8em;border-radius:2px;margin-right:.35em}
-.good{background:#007a63}.weak{background:#ba7300}.bad{background:#bb375e}.unknown{background:#64748b}
 .summary p{margin:.5rem 0 0;font-size:.875rem}
-#point:empty{display:none}
 @media(max-width:780px){main{grid-template-columns:1fr}#map{min-height:56vh}}
