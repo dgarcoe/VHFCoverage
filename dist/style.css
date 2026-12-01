@@ -10,7 +10,7 @@ h1{font-size:1.42rem;margin:0 0 1rem}
 fieldset{border:0;border-top:1px solid #d5e0e0;margin:0 0 1rem;padding:.5rem 0 0;min-width:0}
 legend{font-weight:700;padding-right:.5rem}
 label,.radio b{font-size:.875rem}
-input{display:block;width:100%;min-width:0;border:1px solid #adbec1;border-radius:5px;padding:.42rem .5rem;background:#fff;color:inherit;font:inherit}
+input,select{display:block;width:100%;min-width:0;border:1px solid #adbec1;border-radius:5px;padding:.42rem .5rem;background:#fff;color:inherit;font:inherit}
 input[type=file]{font-size:.875rem}
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem .75rem}
 .radio{margin-top:.65rem;display:grid;grid-template-columns:1.45fr 1fr 1fr;gap:.45rem;align-items:center}

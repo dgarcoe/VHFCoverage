@@ -34,8 +34,14 @@
 </div>
 <p class="hint">Ganancia neta = ganancia en dBi menos pérdidas de cable, duplexor o cuerpo.</p></fieldset>
 <fieldset><legend>Relieve</legend>
-<label>Archivos SRTM (.hgt)<input id="tiles" type="file" accept=".hgt" multiple></label>
-<p class="hint" id="terrain">Sin archivos, la simulación usa espacio libre.</p>
+<label>Fuente de elevación<select name="terrain">
+<option value="auto">Relieve abierto automático</option>
+<option value="hgt">Archivos HGT</option>
+<option value="free">Espacio libre</option>
+</select></label>
+<label id="hgt-field" hidden>Archivos SRTM (.hgt)<input id="tiles" type="file" accept=".hgt" multiple></label>
+<p class="hint" id="terrain">Se descargan las teselas de elevación de la zona.</p>
+<p class="hint">Fuente automática: <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen Terrain Tiles</a>.</p>
 </fieldset>
 <button id="run">Calcular cobertura</button>
 </form>

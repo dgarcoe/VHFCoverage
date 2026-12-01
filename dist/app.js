@@ -1,6 +1,19 @@
 import { linkMargins, project, readTerrain } from './model.mjs';
 
+import { readOpenTerrain } from './open-terrain.mjs';
+
 const form = document.querySelector('#scenario');
+const hints = {
+  auto: 'Se descargan las teselas de elevación de la zona.',
+  hgt: 'Selecciona los archivos HGT que cubren la zona.',
+  free: 'Calcula la pérdida sin considerar obstáculos del terreno.',
+};
+const modelLabels = {
+  auto: 'Mapzen Terrarium y difracción simple',
+  hgt: 'SRTM y difracción simple',
+  free: 'Espacio libre',
+};
+const csvModels = { auto: 'Mapzen_Terrarium_difraccion_simple', hgt: 'SRTM_difraccion_simple', free: 'espacio_libre' };
 const files = document.querySelector('#tiles');
 const run = document.querySelector('#run');
 const download = document.querySelector('#download');
@@ -29,7 +42,7 @@ function render() {
   if (!result) return;
   overlay.clearLayers();
   point.textContent = '';
-  const { config, cells, terrain, spacing } = result;
+  const { config, cells, missing, zoom, spacing } = result;
   let known = 0;
   let served = 0;
   for (const cell of cells) {
@@ -47,7 +60,7 @@ function render() {
       }).addTo(overlay);
   }
   const percentage = known ? `${format.format(100 * served / known)} % de celdas evaluadas cumplen el margen.` : 'Sin celdas evaluables.';
-  status.textContent = `${percentage} ${known} de ${cells.length} evaluadas · Paso ${format.format(spacing)} m · ${terrain ? 'SRTM y difracción simple' : 'Espacio libre'}.`;
+  status.textContent = `${percentage} ${known} de ${cells.length} evaluadas · Paso ${format.format(spacing)} m · ${modelLabels[config.terrain]}${zoom === null ? '' : ` (zoom ${zoom})`}.${missing ? ` Teselas sin cargar: ${missing}.` : ''}`;
 }
 
 function discardResult() {
@@ -60,11 +73,17 @@ function discardResult() {
 }
 
 form.addEventListener('input', discardResult);
+form.elements.terrain.addEventListener('change', () => {
+  const mode = form.elements.terrain.value;
+  document.querySelector('#hgt-field').hidden = mode !== 'hgt';
+  files.required = mode === 'hgt';
+  document.querySelector('#terrain').textContent = hints[mode];
+});
 files.addEventListener('change', () => {
   discardResult();
   document.querySelector('#terrain').textContent = files.files.length
     ? `${files.files.length} archivos seleccionados. Los trayectos con huecos quedan sin datos.`
-    : 'Sin archivos, la simulación usa espacio libre.';
+    : hints.hgt;
 });
 map.on('click', ({ latlng }) => {
   if (busy) return;
@@ -83,14 +102,22 @@ form.addEventListener('submit', async event => {
   event.preventDefault();
   if (busy) return;
   discardResult();
-  const config = Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, Number(value)]));
+  const config = Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, key === 'terrain' ? value : Number(value)]));
   const selectedFiles = [...files.files];
   busy = true;
   for (const element of form.elements) element.disabled = true;
   run.textContent = 'Calculando…';
   status.textContent = 'Calculando los márgenes de los dos enlaces…';
   try {
-    const elevation = selectedFiles.length ? await readTerrain(selectedFiles) : null;
+    let elevation = null;
+    let missing = 0;
+    let zoom = null;
+    if (config.terrain === 'auto') {
+      status.textContent = 'Descargando el relieve de la zona…';
+      ({ elevation, missing, zoom } = await readOpenTerrain(config));
+    }
+    if (config.terrain === 'hgt') elevation = await readTerrain(selectedFiles);
+    status.textContent = 'Calculando los márgenes de los dos enlaces…';
     const radius = config.radius * 1000;
     const spacing = radius / 24;
     const half = spacing / 2;
@@ -113,7 +140,7 @@ form.addEventListener('submit', async event => {
         cells.push({ lat, lon, corners, ...linkMargins(config, elevation, east, north) });
       }
     }
-    result = { config, cells, spacing, terrain: Boolean(elevation) };
+    result = { config, cells, spacing, missing, zoom };
     marker.setLatLng([config.lat, config.lon]);
     map.fitBounds(L.latLngBounds([locate(-radius, -radius), locate(radius, radius)]), { padding: [12, 12] });
     render();
@@ -129,11 +156,11 @@ form.addEventListener('submit', async event => {
 
 download.addEventListener('click', () => {
   if (!result) return;
-  const { cells, config, terrain } = result;
+  const { cells, config } = result;
   const rows = ['latitud,longitud,margen_subida_db,margen_bajada_db,margen_bidireccional_db,margen_exigido_db,modelo'];
   for (const cell of cells) {
     rows.push([cell.lat.toFixed(6), cell.lon.toFixed(6), cell.up?.toFixed(2), cell.down?.toFixed(2),
-      cell.both?.toFixed(2), config.reserve, terrain ? 'SRTM_difraccion_simple' : 'espacio_libre'].join(','));
+      cell.both?.toFixed(2), config.reserve, csvModels[config.terrain]].join(','));
   }
   const url = URL.createObjectURL(new Blob([rows.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
   const link = document.createElement('a');
