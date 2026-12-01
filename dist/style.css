@@ -1,0 +1,32 @@
+:root{font:16px/1.45 system-ui,sans-serif;color:#142d37;background:#edf3f3;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0}
+header{background:#102e36;color:#fff;padding:1rem clamp(1rem,3vw,2.4rem);display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+header strong{font-size:1.3rem;letter-spacing:-.03em} header span{color:#bbd9dc;font-size:.9rem}
+main{display:grid;grid-template-columns:minmax(320px,365px) minmax(0,1fr);gap:1rem;padding:1rem;max-width:1700px;margin:auto}
+aside,.results{background:#fff;border:1px solid #ceddde;border-radius:12px;min-width:0}
+aside{padding:1.1rem}
+h1{font-size:1.42rem;margin:0 0 1rem}
+fieldset{border:0;border-top:1px solid #d5e0e0;margin:0 0 1rem;padding:.5rem 0 0;min-width:0}
+legend{font-weight:700;padding-right:.5rem}
+label,.radio b{font-size:.875rem}
+input{display:block;width:100%;min-width:0;border:1px solid #adbec1;border-radius:5px;padding:.42rem .5rem;background:#fff;color:inherit;font:inherit}
+input[type=file]{font-size:.875rem}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem .75rem}
+.radio{margin-top:.65rem;display:grid;grid-template-columns:1.45fr 1fr 1fr;gap:.45rem;align-items:center}
+.hint{font-size:.825rem;color:#43616a;margin:.55rem 0 0}
+button{border:1px solid #9ab6b7;border-radius:6px;padding:.48rem .7rem;background:#fff;color:inherit;font:inherit;font-size:.875rem;font-weight:650;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+#run,button[aria-pressed=true]{background:#07584f;color:white;border-color:#07584f}
+#run{width:100%;font-size:1rem}
+.results{display:flex;flex-direction:column;overflow:hidden}
+.toolbar,.summary{padding:.75rem 1rem}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap}
+.layers,.legend{display:flex;gap:.45rem;flex-wrap:wrap}
+#map{min-height:440px;flex:1;background:#e1e9e9;isolation:isolate}
+.legend{gap:.6rem 1rem;font-size:.875rem}
+.legend i{display:inline-block;width:.8em;height:.8em;border-radius:2px;margin-right:.35em}
+.good{background:#007a63}.weak{background:#ba7300}.bad{background:#bb375e}.unknown{background:#64748b}
+.summary p{margin:.5rem 0 0;font-size:.875rem}
+#point:empty{display:none}
+@media(max-width:780px){main{grid-template-columns:1fr}#map{min-height:56vh}}

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VHFCoverage · Cobertura de repetidores</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script defer type="module" src="app.js"></script>
+</head>
+<body>
+<header><strong>VHFCoverage</strong><span>Planificación de repetidores VHF</span></header>
+<main>
+<aside>
+<h1>Simular cobertura</h1>
+<form id="scenario">
+<fieldset><legend>Emplazamiento</legend>
+<div class="pair">
+<label>Latitud<input name="lat" type="number" step="any" min="-80" max="80" value="40.78" required></label>
+<label>Longitud<input name="lon" type="number" step="any" min="-179" max="179" value="-4.05" required></label>
+<label>Radio (km)<input name="radius" type="number" min="1" max="80" value="25" required></label>
+<label>Margen exigido (dB)<input name="reserve" type="number" min="0" max="50" value="10" required></label>
+</div></fieldset>
+<fieldset><legend>Enlaces</legend>
+<div class="pair">
+<label>Subida (MHz)<input name="up" type="number" min="30" max="300" step="0.001" value="145.150" required></label>
+<label>Bajada (MHz)<input name="down" type="number" min="30" max="300" step="0.001" value="145.750" required></label>
+</div>
+<div class="radio"><span></span><b>Repe</b><b>Usuario</b>
+<label for="rh">Altura AGL (m)</label><input id="rh" name="rh" type="number" min="0.5" max="300" step="0.1" value="15" required><input aria-label="Altura del usuario (m)" name="uh" type="number" min="0.5" max="300" step="0.1" value="1.5" required>
+<label for="rp">Potencia TX (W)</label><input id="rp" name="rp" type="number" min="0.01" max="1000" step="0.01" value="25" required><input aria-label="Potencia del usuario (W)" name="upower" type="number" min="0.01" max="1000" step="0.01" value="5" required>
+<label for="rg">Ganancia neta (dB)</label><input id="rg" name="rg" type="number" min="-40" max="40" step="0.1" value="4" required><input aria-label="Ganancia neta del usuario (dB)" name="ug" type="number" min="-40" max="40" step="0.1" value="-3" required>
+<label for="rs">Umbral RX (dBm)</label><input id="rs" name="rs" type="number" min="-150" max="-40" value="-115" required><input aria-label="Umbral RX del usuario (dBm)" name="us" type="number" min="-150" max="-40" value="-113" required>
+</div>
+<p class="hint">Ganancia neta = ganancia en dBi menos pérdidas de cable, duplexor o cuerpo.</p></fieldset>
+<fieldset><legend>Relieve</legend>
+<label>Archivos SRTM (.hgt)<input id="tiles" type="file" accept=".hgt" multiple></label>
+<p class="hint" id="terrain">Sin archivos, la simulación usa espacio libre.</p>
+</fieldset>
+<button id="run">Calcular cobertura</button>
+</form>
+</aside>
+<section class="results" aria-label="Mapa de cobertura">
+<div class="toolbar"><div class="layers" aria-label="Capas">
+<button type="button" data-layer="both" aria-pressed="true">Bidireccional</button>
+<button type="button" data-layer="up" aria-pressed="false">Subida</button>
+<button type="button" data-layer="down" aria-pressed="false">Bajada</button>
+</div><button type="button" id="download" disabled>Descargar CSV</button></div>
+<div id="map" aria-label="Mapa interactivo"></div>
+<div class="summary"><div class="legend"><span><i class="good"></i>Cumple margen</span><span><i class="weak"></i>Margen insuficiente</span><span><i class="bad"></i>Bajo el umbral RX</span><span><i class="unknown"></i>Sin datos</span></div>
+<p id="status" role="status">Pulsa sobre el mapa para situar el repetidor. Los valores iniciales son de ejemplo.</p>
+<p id="point" aria-live="polite"></p></div>
+</section>
+</main>
+</body></html>
