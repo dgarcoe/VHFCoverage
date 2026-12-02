@@ -21,6 +21,7 @@ const status = document.querySelector('#status');
 const legend = document.querySelector('#legend');
 const terrainButton = document.querySelector('[data-layer=terrain]');
 const buttons = [...document.querySelectorAll('[data-layer]')];
+const cellsPerRadius = 36;
 const unknownColor = '#64748b';
 const format = new Intl.NumberFormat('es', { maximumFractionDigits: 1 });
 const map = L.map('map', { preferCanvas: true }).setView([40.78, -4.05], 10);
@@ -171,19 +172,19 @@ form.addEventListener('submit', async event => {
     if (config.terrain === 'hgt') elevation = await readTerrain(selectedFiles);
     status.textContent = 'Calculando los márgenes de los dos enlaces…';
     const radius = config.radius * 1000;
-    const spacing = radius / 24;
+    const spacing = radius / cellsPerRadius;
     const half = spacing / 2;
     const locate = (east, north) => {
       const [lat, lon] = project(config.lat, config.lon, east, north);
       return [lat, lon - 360 * Math.round((lon - config.lon) / 360)];
     };
     const cells = [];
-    for (let row = -24; row <= 24; row++) {
+    for (let row = -cellsPerRadius; row <= cellsPerRadius; row++) {
       await new Promise(resolve => setTimeout(resolve, 0));
-      for (let col = -24; col <= 24; col++) {
+      for (let col = -cellsPerRadius; col <= cellsPerRadius; col++) {
+        if (col ** 2 + row ** 2 > cellsPerRadius ** 2) continue;
         const east = col * spacing;
         const north = row * spacing;
-        if (Math.hypot(east, north) > radius) continue;
         const [lat, lon] = project(config.lat, config.lon, east, north);
         const corners = [
           locate(east - half, north - half), locate(east + half, north - half),
