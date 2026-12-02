@@ -28,7 +28,7 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
 }).addTo(map);
 const overlay = L.layerGroup().addTo(map);
-const marker = L.marker([40.78, -4.05], { zIndexOffset: 1000, title: 'Repetidor' }).addTo(map);
+const marker = L.marker([40.78, -4.05], { draggable: true, zIndexOffset: 1000, title: 'Arrastra para mover el repetidor' }).addTo(map);
 let activeLayer = 'both';
 let result = null;
 let busy = false;
@@ -129,13 +129,18 @@ files.addEventListener('change', () => {
     ? `${files.files.length} archivos seleccionados. Los trayectos con huecos quedan sin datos.`
     : hints.hgt;
 });
-map.on('click', ({ latlng }) => {
+function placeMarker(latlng) {
   if (busy) return;
   form.elements.lat.value = latlng.lat.toFixed(5);
   form.elements.lon.value = latlng.wrap().lng.toFixed(5);
   marker.setLatLng(latlng);
   discardResult();
-});
+  status.textContent = 'Posición actualizada. Pulsa Calcular cobertura.';
+}
+
+map.on('click', ({ latlng }) => placeMarker(latlng));
+marker.on('dragend', () => placeMarker(marker.getLatLng()));
+
 function selectLayer(layer) {
   activeLayer = layer;
   buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.layer === layer)));
@@ -151,6 +156,7 @@ form.addEventListener('submit', async event => {
   const config = Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, key === 'terrain' ? value : Number(value)]));
   const selectedFiles = [...files.files];
   busy = true;
+  marker.dragging.disable();
   for (const element of form.elements) element.disabled = true;
   run.textContent = 'Calculando…';
   status.textContent = 'Calculando los márgenes de los dos enlaces…';
@@ -196,6 +202,7 @@ form.addEventListener('submit', async event => {
     status.textContent = error.message || 'No se pudo completar el cálculo.';
   } finally {
     busy = false;
+    marker.dragging.enable();
     for (const element of form.elements) element.disabled = false;
     run.textContent = 'Calcular cobertura';
   }

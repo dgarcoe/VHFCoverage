@@ -10,7 +10,7 @@ Desde la raíz del repositorio:
 python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
 ```
 
-Abre http://127.0.0.1:8000. Sitúa el repetidor desde el mapa o escribe sus coordenadas, configura ambos equipos y pulsa **Calcular cobertura**. Cambia de capa para revisar subida, bajada o el menor margen entre ambas. El radio de estudio delimita la cuadrícula. La escala de colores muestra los márgenes dentro de ella. La capa de pérdida por relieve muestra la mayor pérdida adicional por difracción de los dos enlaces. Selecciona una celda para consultar las pérdidas desglosadas y los márgenes en dB. El CSV incluye una fila por centro de celda con el mismo desglose.
+Abre http://127.0.0.1:8000. Arrastra el marcador del repetidor en el mapa o escribe sus coordenadas, configura ambos equipos y pulsa **Calcular cobertura**. Cambia de capa para revisar subida, bajada o el menor margen entre ambas. El radio de estudio delimita la cuadrícula. La escala de colores muestra los márgenes dentro de ella. La capa de pérdida por relieve muestra la mayor pérdida adicional por difracción de los dos enlaces. Selecciona una celda para consultar las pérdidas desglosadas y los márgenes en dB. El CSV incluye una fila por centro de celda con el mismo desglose.
 
 ## Modelo
 
